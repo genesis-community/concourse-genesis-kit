@@ -54,6 +54,28 @@ sub perform {
     $self->{ok} = 0;
   }
 
+  # Concourse 8.3.1 and later refuse to start a web node whose vault URL
+  # has no http(s) scheme.  When params.vault_url is unset, the ocfp
+  # overlay falls back to $GENESIS_TARGET_VAULT, which is the vault's name
+  # rather than its URL when the deployment repo refers to its vault by
+  # name.  A spruce operator can't be resolved here, so it is left alone.
+  if ($self->want_feature('ocfp')) {
+    my $vault_url = $self->env->lookup('params.vault_url');
+    my $source    = 'params.vault_url';
+    unless (defined($vault_url)) {
+      $vault_url = eval { $self->env->vault->ref } // '';
+      $source    = 'the target vault reference';
+    }
+    if ($vault_url !~ /^\(\(/ && $vault_url !~ m{^https?://\S+$}) {
+      $self->env->notify(
+        error => "vault_url must be an http(s) URL, but $source is '$vault_url'. ".
+                 "Set params.vault_url to the URL of the vault that holds the ".
+                 "concourse approle credentials: [#R{FAILED}]"
+      );
+      $self->{ok} = 0;
+    }
+  }
+
   # Return the final result
   if ($self->{ok}) {
     $self->env->notify(success => "environment files [#G{OK}]");
@@ -61,7 +83,7 @@ sub perform {
     $self->env->notify(error => "environment files [#R{FAILED}]");
   }
 
-  return $self->done(1);
+  return $self->done($self->{ok});
 }
 
 1;

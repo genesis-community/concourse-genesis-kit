@@ -20,6 +20,16 @@ test_env(name => 'small-footprint-prometheus',       cloud_config => 'aws', cpi 
 
 # --- ocfp --------------------------------------------------------------------
 test_env(name => 'ocfp-prometheus',                  cloud_config => 'aws', cpi => 'aws');
+# Concourse 8.3.1 and later refuse a vault URL without an http(s) scheme,
+# so the check rejects one before the deploy starts.
+test_env(
+	name            => 'ocfp-vault-url-no-scheme',
+	cloud_config    => 'aws',
+	cpi             => 'aws',
+	output_matchers => {
+		genesis_check => qr/vault_url\s+must\s+be\s+an\s+http\(s\)\s+URL(?s:.*)Could not run 'check' hook successfully/,
+	},
+);
 
 # --- full --------------------------------------------------------------------
 test_env(name => 'full-no-tls',                      cloud_config => 'aws', cpi => 'aws');

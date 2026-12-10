@@ -1,0 +1,17 @@
+---
+kit:
+  name:    dev
+  version: latest
+  iaas:    aws
+  features:
+    - ocfp
+    - aws
+    - no-tls
+    - prometheus
+
+genesis:
+  env:         ocfp-vault-url-no-scheme
+
+params:
+  external_domain: concourse.testing.examle
+  vault_url: vault.testing.example
