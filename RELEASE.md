@@ -1,3 +1,15 @@
+# Unreleased
+
+This release makes a fresh `full` or `ocfp` deploy update the database before the web nodes, so the first deploy no longer fails with `'web/... (0)' is not running after update`.
+
+## Fixes
+
+- **The `db` instance group now updates before `web`, and it updates serially.** The kit's `update` block sets `serial: false`, and BOSH updates consecutive non-serial instance groups in parallel. Because `web` was listed before `db`, BOSH started both at once on a fresh deploy. The web job started before the database's post-start had finished, so it was not running when its 60-second canary watch ended, and the deploy failed. The `db` group now comes first in the `full` manifest and carries `update: {serial: true}`, so BOSH finishes it before it starts `haproxy` and `web`. The `ocfp` mode and the resolute overlays build on the `full` manifest, so they get the same order. The `small-footprint` mode runs postgres and web on one VM, and an environment with `external-db` has no `db` group, so neither is affected.
+
+## Operator actions
+
+None. The change affects the order of an update and not the shape of the deployment. An existing environment sees the new instance group order in its manifest, and BOSH does not recreate any VM because of it.
+
 # v6.0.1
 
 This patch release makes `genesis check` catch an `ocfp` vault URL that Concourse 8.3.4 would refuse, and it makes the kit's check hook fail when any of its checks fails.

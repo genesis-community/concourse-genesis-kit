@@ -28,6 +28,24 @@ params:
   concourse_disk_type:      concourse
 
 instance_groups:
+  # db goes first and updates serially, so BOSH finishes it before it
+  # starts web. The default update is not serial, and web would otherwise
+  # start beside db and time out waiting for the database.
+  - name: db
+    instances: 1
+    azs: (( grab params.availability_zones || meta.default.azs ))
+    stemcell: default
+    vm_type: (( grab params.db_vm_type || params.concourse_vm_type ))
+    networks:
+    - name: (( grab params.concourse_network ))
+    update:
+      serial: true
+    persistent_disk_type: (( grab params.concourse_disk_type ))
+    jobs:
+      - name: postgres
+        .: (( inject meta.jobs.postgres ))
+      - name: locker
+        .: (( inject meta.jobs.locker ))
   - name: haproxy
     instances: 1
     azs: (( grab params.availability_zones || meta.default.azs ))
@@ -54,16 +72,3 @@ instance_groups:
         .: (( inject meta.jobs.web ))
       - name: bpm
         .: (( inject meta.jobs.bpm ))
-  - name: db
-    instances: 1
-    azs: (( grab params.availability_zones || meta.default.azs ))
-    stemcell: default
-    vm_type: (( grab params.db_vm_type || params.concourse_vm_type ))
-    networks:
-    - name: (( grab params.concourse_network ))
-    persistent_disk_type: (( grab params.concourse_disk_type ))
-    jobs:
-      - name: postgres
-        .: (( inject meta.jobs.postgres ))
-      - name: locker
-        .: (( inject meta.jobs.locker ))

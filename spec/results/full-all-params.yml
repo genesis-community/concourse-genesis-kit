@@ -57,6 +57,38 @@ instance_groups:
   - z3
   instances: 1
   jobs:
+  - name: postgres
+    properties:
+      databases:
+        databases:
+        - name: atc
+        port: 5432
+        roles:
+        - name: atc
+          password: <!{meta.vault}/database/atc:password!>
+    release: postgres
+  - name: locker
+    properties:
+      locker:
+        password: <!{meta.vault}/locker/api:password!>
+        ssl_cert: <!{meta.vault}/locker/server:certificate!>
+        ssl_key: <!{meta.vault}/locker/server:key!>
+        user: locker
+    release: locker
+  name: db
+  networks:
+  - name: test-network
+  persistent_disk_type: test-disk-type
+  stemcell: default
+  update:
+    serial: true
+  vm_type: test-vm-type
+- azs:
+  - z1
+  - z2
+  - z3
+  instances: 1
+  jobs:
   - name: haproxy
     properties:
       ha_proxy:
@@ -161,36 +193,6 @@ instance_groups:
     static_ips:
     - 10.99.0.17
     - 10.99.0.18
-  stemcell: default
-  vm_type: test-vm-type
-- azs:
-  - z1
-  - z2
-  - z3
-  instances: 1
-  jobs:
-  - name: postgres
-    properties:
-      databases:
-        databases:
-        - name: atc
-        port: 5432
-        roles:
-        - name: atc
-          password: <!{meta.vault}/database/atc:password!>
-    release: postgres
-  - name: locker
-    properties:
-      locker:
-        password: <!{meta.vault}/locker/api:password!>
-        ssl_cert: <!{meta.vault}/locker/server:certificate!>
-        ssl_key: <!{meta.vault}/locker/server:key!>
-        user: locker
-    release: locker
-  name: db
-  networks:
-  - name: test-network
-  persistent_disk_type: test-disk-type
   stemcell: default
   vm_type: test-vm-type
 name: full-all-params-concourse

@@ -76,4 +76,41 @@ test_env(
 	},
 );
 
+# --- update order ------------------------------------------------------------
+# The manifest sets `update.serial: false`, so BOSH updates consecutive
+# non-serial instance groups in parallel. When web ran beside db, web
+# started before db's post-start finished and its canary watch expired.
+# Every golden that has both a web and a db instance group must list db
+# first and give it `update.serial: true`, so BOSH finishes db before it
+# starts web.
+subtest 'db updates serially and ahead of web' => sub {
+	my $checked = 0;
+	for my $golden (sort glob("$FindBin::Bin/results/*.yml")) {
+		open my $fh, '<', $golden or die "cannot read $golden: $!";
+		my (@groups, $in_groups, $in_update);
+		while (my $line = <$fh>) {
+			chomp $line;
+			if ($line =~ /^instance_groups:/) { $in_groups = 1; next }
+			next unless $in_groups;
+			last if $line =~ /^[^-\s]/;
+			if ($line =~ /^- /) {
+				push @groups, { name => '', serial => 0 };
+				$in_update = 0;
+			}
+			if    ($line =~ /^(?:- |  )name: (\S+)\s*$/) { $groups[-1]{name} = $1 }
+			elsif ($line =~ /^  update:/)                 { $in_update = 1 }
+			elsif ($line =~ /^    serial: true\s*$/)      { $groups[-1]{serial} = 1 if $in_update }
+			elsif ($line =~ /^  \S/)                      { $in_update = 0 }
+		}
+		close $fh;
+		my %at = map { $groups[$_]{name} => $_ } 0 .. $#groups;
+		next unless exists $at{web} && exists $at{db};
+		$checked++;
+		my $name = $golden =~ s{.*/}{}r;
+		ok $at{db} < $at{web},        "$name lists db before web";
+		ok $groups[$at{db}]{serial}, "$name gives db update.serial: true";
+	}
+	ok $checked >= 4, "found goldens with both web and db ($checked)";
+};
+
 done_testing;
