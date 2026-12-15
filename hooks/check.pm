@@ -1,4 +1,4 @@
-package Genesis::Hook::Check::Concourse v6.0.1;
+package Genesis::Hook::Check::Concourse v6.0.2;
 
 use v5.20;
 use warnings; # Genesis supports min perl v5.20.

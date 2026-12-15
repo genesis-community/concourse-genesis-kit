@@ -1,4 +1,4 @@
-package Genesis::Hook::Blueprint::Concourse v6.0.1;
+package Genesis::Hook::Blueprint::Concourse v6.0.2;
 
 use v5.20;
 use warnings;
